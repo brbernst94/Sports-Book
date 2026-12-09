@@ -3,3 +3,6 @@ data/
 __pycache__/
 *.pyc
 .pytest_cache/
+# Live picks and odds data: keep out of git until the repo is private
+ledger/
+reports/Paper trading.md

@@ -3,7 +3,7 @@ name = "cbb"
 version = "0.1.0"
 description = "College basketball spread model"
 requires-python = ">=3.11"
-dependencies = ["pandas", "openpyxl", "pyarrow", "requests"]
+dependencies = ["pandas", "openpyxl", "pyarrow", "requests", "scipy", "scikit-learn", "tabulate"]
 
 [project.optional-dependencies]
 dev = ["pytest"]
