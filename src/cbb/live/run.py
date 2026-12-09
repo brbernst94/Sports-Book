@@ -30,6 +30,7 @@ SEASON_START = "2026-11-02"
 ET = ZoneInfo("America/New_York")
 MIN_GAP, MAX_GAP = 2.0, 8.0
 PICK_HORIZON_HOURS = 48
+MIN_HOURS_BEFORE_TIP = 3  # the edge is vs early lines; near tip the market has caught up
 CONF_NAMES = {
     "1": "America East", "2": "ACC", "3": "Atlantic 10", "4": "Big East", "5": "Big Sky", "6": "Big South",
     "7": "Big Ten", "8": "Big 12", "9": "Big West", "10": "CAA", "11": "C-USA", "12": "Ivy", "13": "MAAC",
@@ -111,7 +112,8 @@ def make_picks(snap: pd.DataFrame, games: pd.DataFrame, now: datetime) -> int:
     print(f"ratings: {ratings.n_games} games, HCA {ratings.hca:.2f}")
     if snap.empty:
         return 0
-    s = snap[(snap.commence_time > now) & (snap.commence_time <= now + timedelta(hours=PICK_HORIZON_HOURS))].copy()
+    s = snap[(snap.commence_time > now + timedelta(hours=MIN_HOURS_BEFORE_TIP))
+             & (snap.commence_time <= now + timedelta(hours=PICK_HORIZON_HOURS))].copy()
     gi = games.set_index("event_id") if len(games) else pd.DataFrame()
     s["neutral"] = s.event_id.map(gi.neutral).fillna(False).astype(bool) if len(gi) else False
     s["conf"] = s.event_id.map(gi.conf) if len(gi) else None
