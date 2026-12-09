@@ -31,7 +31,8 @@ ET = ZoneInfo("America/New_York")
 MIN_GAP, MAX_GAP = 2.0, 8.0
 PICK_HORIZON_HOURS = 48
 MAX_JUICE = -120  # ignore heavily juiced lines (e.g. -3.5 at -152): the extra half point isn't free
-MIN_HOURS_BEFORE_TIP = 3  # the edge is vs early lines; near tip the market has caught up
+MIN_HOURS_BEFORE_TIP = 3
+ADVERSE_MOVE = 1.5  # market moved this far away from our side since it opened: likely news we don't have  # the edge is vs early lines; near tip the market has caught up
 CONF_NAMES = {
     "1": "America East", "2": "ACC", "3": "Atlantic 10", "4": "Big East", "5": "Big Sky", "6": "Big South",
     "7": "Big Ten", "8": "Big 12", "9": "Big West", "10": "CAA", "11": "C-USA", "12": "Ivy", "13": "MAAC",
@@ -125,6 +126,8 @@ def make_picks(snap: pd.DataFrame, games: pd.DataFrame, now: datetime) -> int:
     s["gap"] = s.pred + s.home_spread           # + means we like home vs this line
     s["side"] = np.sign(s.gap)
     s["value"] = s.home_spread * s.side          # higher = better number for our side
+    # where each game opened (median across books), to spot markets moving away from us
+    opened = lines.groupby("event_id").first_spread.median()
     picks = ledger.read_picks()
     done = set(picks.event_id) if len(picks) else set()
     pin = s[s.book == "pinnacle"].set_index("event_id").home_spread
@@ -139,6 +142,11 @@ def make_picks(snap: pd.DataFrame, games: pd.DataFrame, now: datetime) -> int:
             continue
         b = g2.iloc[0]
         if not (MIN_GAP <= abs(b.gap) <= MAX_GAP):
+            continue
+        # moved toward the other side since open (home spread up = market likes away more)
+        moved_against = (grp.home_spread.median() - opened.get(eid, grp.home_spread.median())) * side
+        if moved_against >= ADVERSE_MOVE:
+            print(f"skip {b.away_team} @ {b.home_team}: market moved {moved_against:.1f} pts away from our side (likely news)")
             continue
         home = side > 0
         team_line = b.home_spread if home else -b.home_spread
