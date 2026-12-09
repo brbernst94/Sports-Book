@@ -47,3 +47,32 @@ def daily_ratings(g: pd.DataFrame, half_life_days=40, alpha=2.0, window_days=365
     g["pred_res"] = pred[:, 1]   # predicted home margin, results-based ratings
     # how much information the ratings have: weighted games for each team recently
     return g
+
+
+def daily_total_ratings(g: pd.DataFrame, half_life_days=40, alpha=2.0, window_days=365) -> pd.DataFrame:
+    """Leak-free 'total propensity' ratings from prior closing totals.
+
+    close_total = league_mean + t_home + t_away. Returns g with pred_total.
+    """
+    t = g.dropna(subset=["close_total", "total_points"]).sort_values("date").reset_index(drop=True)
+    t = t[t.close_total.between(90, 220)].reset_index(drop=True)
+    teams = pd.Index(sorted(set(t.home_team) | set(t.away_team)))
+    n, k = len(t), len(teams)
+    X = sparse.csr_matrix(
+        (np.ones(2 * n), (np.repeat(np.arange(n), 2),
+         np.column_stack([teams.get_indexer(t.home_team), teams.get_indexer(t.away_team)]).ravel())),
+        shape=(n, k))
+    days = t.date.values.astype("datetime64[D]").astype(np.int64)
+    y_all = t.close_total.values
+    pred = np.full(n, np.nan)
+    for d in np.unique(days):
+        lo, hi = np.searchsorted(days, d - window_days), np.searchsorted(days, d)
+        if hi - lo < 200:
+            continue
+        w = 0.5 ** ((d - days[lo:hi]) / half_life_days)
+        mu = np.average(y_all[lo:hi], weights=w)
+        m = Ridge(alpha=alpha, fit_intercept=False).fit(X[lo:hi], y_all[lo:hi] - mu, sample_weight=w)
+        idx = np.where(days == d)[0]
+        pred[idx] = mu + X[idx] @ m.coef_
+    t["pred_total"] = pred
+    return t

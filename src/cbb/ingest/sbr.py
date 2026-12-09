@@ -40,6 +40,65 @@ SBR_RAW = RAW_DIR / "sbr"
 _SPREAD_TOTAL_CUTOFF = 70.0
 
 
+# Same team, different spellings across seasons. Keeps ratings from splitting.
+TEAM_ALIASES = {
+    "IndianaU": "Indiana",
+    "MinnesotaU": "Minnesota",
+    "MichiganSt.": "MichiganState",
+    "OhioSt.": "OhioState",
+    "IllinoisSt.": "IllinoisState",
+    "NCCharlotte": "CharlotteU",
+    "Charlotte": "CharlotteU",
+    "NorthernColorado": "No.Colorado",
+    "SouthDakotaSt": "SouthDakotaState",
+    "MississippiState": "MississippiSt",
+    "TennesseeSt.": "TennesseeState",
+    # Small-conference (SWAC / MEAC / NEC) variants
+    "AlabamaAM": "AlabamaA&M",
+    "CentralConnecticut": "CentralConn",
+    "ChicagoState": "ChicagoSt",
+    "ChicagoSt.": "ChicagoSt",
+    "CoppinSt.": "CoppinState",
+    "FairleighDickinson": "FairDickinson",
+    "FloridaAM": "FloridaA&M",
+    "JacksonSt.": "JacksonState",
+    "LiuBrooklyn": "LongIsland",
+    "mdeasternshore": "MDEasternShore",
+    "MississippiValleyState": "MissValleySt",
+    "morganstate": "MorganState",
+    "NorfolkState": "NorfolkSt",
+    "NorthCarolinaAT": "N.CarolinaA&T",
+    "N.CarolinaAT": "N.CarolinaA&T",
+    "PrairieViewAM": "PrairieViewA&M",
+    "SouthCarolinaState": "SoCarolinaSt",
+    "socarolinast": "SoCarolinaSt",
+}
+
+# ESPN team location -> canonical archive name (for conference lookups).
+ESPN_TO_SBR = {
+    "Alabama A&M": "AlabamaA&M", "Alabama State": "AlabamaState", "Alcorn State": "AlcornState",
+    "Arkansas-Pine Bluff": "ArkPineBluff", "Bethune-Cookman": "BethuneCookman", "Bryant": "Bryant",
+    "Central Connecticut": "CentralConn", "Chicago State": "ChicagoSt", "Coppin State": "CoppinState",
+    "Delaware State": "DelawareState", "Fairleigh Dickinson": "FairDickinson", "Florida A&M": "FloridaA&M",
+    "Grambling": "Grambling", "Hampton": "Hampton", "Howard": "Howard", "Jackson State": "JacksonState",
+    "Long Island University": "LongIsland", "Maryland Eastern Shore": "MDEasternShore",
+    "Merrimack": "Merrimack", "Mississippi Valley State": "MissValleySt", "Monmouth": "Monmouth",
+    "Morgan State": "MorganState", "Mount St. Mary's": "MountStMarys", "Norfolk State": "NorfolkSt",
+    "North Carolina A&T": "N.CarolinaA&T", "North Carolina Central": "NorthCarolinaCentral",
+    "Prairie View A&M": "PrairieViewA&M", "Quinnipiac": "Quinnipiac", "Robert Morris": "RobertMorris",
+    "Sacred Heart": "SacredHeart", "Saint Francis": "St.FrancisPA", "St. Francis Brooklyn": "St.FrancisNY",
+    "Savannah State": "SavannahState", "South Carolina State": "SoCarolinaSt", "Southern": "Southern",
+    "Texas Southern": "TexasSouthern", "Wagner": "Wagner",
+}
+
+
+def canonical_team(name: str) -> str:
+    name = str(name).strip()
+    if name.startswith("zzzz"):
+        name = name[4:]
+    return TEAM_ALIASES.get(name, name)
+
+
 def season_filename(start_year: int) -> str:
     return f"ncaa-basketball-{start_year}-{str(start_year + 1)[-2:]}.xlsx"
 
@@ -135,8 +194,8 @@ def parse_season(path: Path) -> pd.DataFrame:
                 "date": pd.Timestamp(year=year, month=month, day=day),
                 "rot_away": int(a_d["rot"]),
                 "rot_home": int(h_d["rot"]),
-                "away_team": str(a_d["team"]).strip(),
-                "home_team": str(h_d["team"]).strip(),
+                "away_team": canonical_team(a_d["team"]),
+                "home_team": canonical_team(h_d["team"]),
                 "neutral": str(h_d["vh"]).strip().upper() == "N",
                 "away_h1": a_d["h1"],
                 "home_h1": h_d["h1"],
