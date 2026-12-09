@@ -36,6 +36,21 @@ there is no look-ahead (`analysis/ratings.py`).
 6. **Small static edge:** unders when the closing total is 155+ hit 53.6% and
    52.9% (n=3,743).
 
+## 2025-26 check on real book data (partial: Nov to early Jan)
+
+This uses Pinnacle's close as the truth, with ratings rebuilt from Pinnacle
+closes and no look-ahead (`analysis/validate_2026.py`).
+
+- Spread signal, gap of 2+ points, bets at each book's first-seen line:
+  - Jan-Feb so far: **+0.35 pts CLV**, beats Pinnacle's close 53% of the
+    time vs worse 28%. This matches the archive result (+0.36 to 0.43).
+  - Nov-Dec: +0.10 to 0.13 pts, weak, as the archive predicted.
+  - The CLV is similar at every book. DraftKings and FanDuel post about
+    21 hours before tip and Pinnacle about 16 hours before.
+- **Line shopping near tip:** 12-16% of each US book's lines sit 1+ point
+  off Pinnacle's close (BetMGM is the most often off). This is the simplest
+  repeatable edge, and the fastest way to get an account limited.
+
 ## Caveats
 
 - We don't know which book or what posting time the archive's "opener" comes
