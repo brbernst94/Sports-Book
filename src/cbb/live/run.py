@@ -30,6 +30,7 @@ SEASON_START = "2026-11-02"
 ET = ZoneInfo("America/New_York")
 MIN_GAP, MAX_GAP = 2.0, 8.0
 PICK_HORIZON_HOURS = 48
+MAX_JUICE = -120  # ignore heavily juiced lines (e.g. -3.5 at -152): the extra half point isn't free
 MIN_HOURS_BEFORE_TIP = 3  # the edge is vs early lines; near tip the market has caught up
 CONF_NAMES = {
     "1": "America East", "2": "ACC", "3": "Atlantic 10", "4": "Big East", "5": "Big Sky", "6": "Big South",
@@ -119,6 +120,8 @@ def make_picks(snap: pd.DataFrame, games: pd.DataFrame, now: datetime) -> int:
     s["conf"] = s.event_id.map(gi.conf) if len(gi) else None
     s["pred"] = [ratings.home_margin(h, a, n) for h, a, n in zip(s.home_team, s.away_team, s.neutral)]
     s = s.dropna(subset=["pred", "home_spread"])
+    our_price = np.where(s.pred + s.home_spread > 0, s.home_price, s.away_price)
+    s = s[pd.Series(our_price, index=s.index).fillna(-110) >= MAX_JUICE]
     s["gap"] = s.pred + s.home_spread           # + means we like home vs this line
     s["side"] = np.sign(s.gap)
     s["value"] = s.home_spread * s.side          # higher = better number for our side
