@@ -17,6 +17,8 @@ from cbb.ingest.odds_lines import load_snapshots, spreads_home_side  # noqa: E40
 from common import ats  # noqa: E402
 
 pd.set_option("display.width", 220)
+import os
+ALPHA = float(os.environ.get("ALPHA", "2.0"))
 LOWVOL = {"26": "SWAC", "16": "MEAC", "19": "NEC"}
 
 rows = spreads_home_side(load_snapshots()).sort_values("snapshot_ts")
@@ -53,7 +55,7 @@ for d in np.unique(days):
     if hi < 300:
         continue
     w = 0.5 ** ((d - days[:hi]) / 40)
-    m = Ridge(alpha=2.0, fit_intercept=False).fit(X[:hi], -g.pin_close.values[:hi], sample_weight=w)
+    m = Ridge(alpha=ALPHA, fit_intercept=False).fit(X[:hi], -g.pin_close.values[:hi], sample_weight=w)
     idx = np.where(days == d)[0]
     pred[idx] = X[idx] @ m.coef_
 g["pred"] = pred

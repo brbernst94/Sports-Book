@@ -104,3 +104,24 @@ ESPN final scores):
 - MEAC is out.
 - The broad D-I version (54%, about 1,500 bets in Jan-Feb) is the part that
   can scale.
+
+## Update: tuned model (v1.1)
+
+The ratings were being pulled toward average too hard (ridge alpha 2.0). That
+compressed team gaps and inflated home court to about 4.5 points. Tuned on the
+2008-21 archive only, alpha 0.1 wins: home court of about 3.8, ratings closer
+to the market, and Jan-Feb went from 52.6% to 54.3% vs the opener (z=8.5),
+with CLV rising from +0.40 to +0.65 points.
+
+One-shot confirmation on 2025-26 (one bet per game at the best first-seen
+line):
+
+| Group, all months, gap 2+ | v1 (alpha 2) | v1.1 (alpha 0.1) |
+|---|---|---|
+| All D-I excl. SWAC/MEAC/NEC | 53.4% (n=3,148) | **56.0% (n=2,711), +1.0 pt CLV** |
+| Same, gap 4+ | 54.4% (n=1,549) | **58.0% (n=842)** |
+| SWAC | 60.6% (n=71) | 59.7% (n=62) |
+| NEC | 56.1% (n=57) | 59.1% (n=44) |
+| MEAC | 38.5% (n=39) | 33.3% (n=33): tracked, not trusted |
+
+The live paper-trading feed uses v1.1.

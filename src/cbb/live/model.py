@@ -15,7 +15,7 @@ from scipy import sparse
 from sklearn.linear_model import Ridge
 
 HALF_LIFE_DAYS = 40
-ALPHA = 2.0
+ALPHA = 0.1  # tuned on 2008-21 archive; confirmed on 2025-26 (see reports)
 MIN_GAMES = 300
 CLOSE_MAX_HOURS = 6  # a 'close' must be a Pinnacle line seen within 6h of tip
 
