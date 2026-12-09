@@ -67,3 +67,40 @@ closes and no look-ahead (`analysis/validate_2026.py`).
   in progress).
 - Totals need their own 2025-26 backfill (about 16k more API credits).
 - Add a roster-based preseason prior to fix November.
+
+## Update: least-bet conferences (SWAC, MEAC, NEC)
+
+These are the lowest-limit, least-scrutinized leagues. Same strategy as above:
+bet the opener toward our ratings when the gap is 2+ points.
+
+**Archive, 2010-2021** (real line coverage mostly 2019-21):
+
+| Group | Jan-Feb bets | Win% vs opener |
+|---|---|---|
+| SWAC | 124 | 62.9% |
+| NEC | 100 | 61.0% |
+| MEAC | 97 | 53.6% |
+| All other D-I | 12,727 | 52.4% |
+
+- The edge holds even against the closing line (56%, z=2.7). The late market
+  in these leagues doesn't correct it.
+- It is not just "bet underdogs": plain underdogs in these leagues went 50.6%.
+
+**2025-26 out of sample** (ratings rebuilt from Pinnacle closes, graded on
+ESPN final scores):
+
+| Group, Jan-Feb, gap 2+ | Best first-seen line | Pinnacle opener only |
+|---|---|---|
+| SWAC | 64.5% (n=62) | 62.2% (n=45) |
+| NEC | 55.6% (n=54) | 51.2% (n=41) |
+| MEAC | 38.7% (n=31) | 34.8% (n=23) |
+| All other D-I | 54.3% (n=1,583) | 53.3% (n=1,231) |
+
+**Read:**
+- **SWAC is the standout,** and it held on data the model never saw.
+  - About 60-70 bets a season, at tiny limits (Pinnacle's low-major limits
+    are about 1/6 of normal).
+  - The sample is still small: 62 bets has a +/- 12 point 95% range.
+- MEAC is out.
+- The broad D-I version (54%, about 1,500 bets in Jan-Feb) is the part that
+  can scale.
