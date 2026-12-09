@@ -81,6 +81,24 @@ class OddsAPI:
         """Free call; useful to confirm the key works and see credits left."""
         return self._get("/sports", {})
 
+    def historical_events(self, when: datetime, use_cache: bool = True, **filters) -> dict:
+        """Events listed at `when` (no odds). Costs 1 credit; cached."""
+        when = when.astimezone(timezone.utc).replace(microsecond=0)
+        stamp = when.strftime("%Y-%m-%dT%H:%M:%SZ")
+        suffix = "_".join(f"{k}={v}" for k, v in sorted(filters.items()))
+        name = f"{stamp}{'__' + suffix if suffix else ''}".replace(":", "")
+        path = CACHE_DIR / "historical_events" / f"{name}.json"
+        if use_cache and path.exists():
+            return json.loads(path.read_text())
+        self._check_budget(1)
+        data = self._get(
+            f"/historical/sports/{SPORT}/events",
+            {"date": stamp, "dateFormat": "iso", **filters},
+        )
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(data))
+        return data
+
     def current_odds(
         self, markets=("spreads", "totals"), bookmakers=DEFAULT_BOOKS
     ) -> list[dict]:
@@ -156,6 +174,13 @@ def flatten(events: list[dict], snapshot_ts: str | None = None) -> pd.DataFrame:
     return df
 
 
-def flatten_snapshot(snapshot: dict) -> pd.DataFrame:
-    """Historical response ({timestamp, data: [...]}) -> long DataFrame."""
-    return flatten(snapshot.get("data", []), snapshot.get("timestamp"))
+def flatten_snapshot(snapshot: dict, drop_in_play: bool = True) -> pd.DataFrame:
+    """Historical response ({timestamp, data: [...]}) -> long DataFrame.
+
+    Snapshots include games already under way, priced with live lines. Those
+    are dropped by default so they can never be mistaken for closing lines.
+    """
+    df = flatten(snapshot.get("data", []), snapshot.get("timestamp"))
+    if drop_in_play and len(df):
+        df = df[df.commence_time > df.snapshot_ts].reset_index(drop=True)
+    return df

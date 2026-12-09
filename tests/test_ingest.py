@@ -66,3 +66,28 @@ def test_flatten_snapshot():
     assert len(df) == 2
     assert set(df.point) == {8.0, -8.0}
     assert df.snapshot_ts.iloc[0] == pd.Timestamp("2025-01-10T23:55:00Z")
+
+
+def test_flatten_snapshot_drops_in_play():
+    snap = {
+        "timestamp": "2021-01-16T22:55:00Z",
+        "data": [
+            {"id": "live", "commence_time": "2021-01-16T21:00:00Z", "home_team": "A", "away_team": "B",
+             "bookmakers": [{"key": "pinnacle", "markets": [{"key": "spreads", "outcomes": [
+                 {"name": "A", "price": -110, "point": -1.0}]}]}]},
+            {"id": "pre", "commence_time": "2021-01-16T23:00:00Z", "home_team": "C", "away_team": "D",
+             "bookmakers": [{"key": "pinnacle", "markets": [{"key": "spreads", "outcomes": [
+                 {"name": "C", "price": -110, "point": -3.0}]}]}]},
+        ],
+    }
+    assert list(flatten_snapshot(snap).event_id) == ["pre"]
+    assert len(flatten_snapshot(snap, drop_in_play=False)) == 2
+
+
+def test_cluster_snapshot_times():
+    from datetime import datetime, timedelta, timezone
+    from cbb.ingest.odds_backfill import cluster_snapshot_times
+    t0 = datetime(2025, 1, 15, 23, 0, tzinfo=timezone.utc)
+    tips = [t0, t0 + timedelta(minutes=15), t0 + timedelta(minutes=30), t0 + timedelta(hours=2)]
+    snaps = cluster_snapshot_times(tips, cluster_min=20, lead_min=5)
+    assert snaps == [t0 - timedelta(minutes=5), t0 + timedelta(minutes=25), t0 + timedelta(minutes=115)]
