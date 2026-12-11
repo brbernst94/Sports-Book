@@ -125,3 +125,14 @@ line):
 | MEAC | 38.5% (n=39) | 33.3% (n=33): tracked, not trusted |
 
 The live paper-trading feed uses v1.1.
+
+## Update: the adverse-move skip is now a flag (12/10)
+
+The 1.5-point "market moved against us" skip came from archive tests that used the open-to-close move, which isn't known when we bet. Measured at pick time on 2025-26 (`analysis/adverse_open_def.py`, v1.1 picks, best first-seen line, 3h+ before tip):
+
+- No move before the pick: 55.1% (n=1,734)
+- Moved against us under 1.5: 52.6% (n=677)
+- Moved against us 1.5-3: 61.6% (n=138)
+- Moved against us 3+: 54.8% (n=31)
+
+Skipped picks did not lose, so the feed now bets them and records `mkt_move_against` for tracking. The opener is now the earliest-posted lines, since books that post after news never show a move.

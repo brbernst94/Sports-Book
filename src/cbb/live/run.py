@@ -4,7 +4,7 @@
     python -m cbb.live.run --no-pull       # everything except the paid odds pull
     python -m cbb.live.run --seed 2026-11-02 2026-12-08   # backfill season-to-date closes (historical API)
 
-Pick rule (v1, validated on 2008-21 archive and 2025-26 out of sample):
+Pick rule (v1.1, validated on 2008-21 archive and 2025-26 out of sample):
 bet the spread toward our rating when the best available line is 2+ points off
 our number (and no more than 8, which usually means news we don't have).
 One pick per game, logged the first time it qualifies, at the best book.
@@ -32,7 +32,9 @@ MIN_GAP, MAX_GAP = 2.0, 8.0
 PICK_HORIZON_HOURS = 48
 MAX_JUICE = -120  # ignore heavily juiced lines (e.g. -3.5 at -152): the extra half point isn't free
 MIN_HOURS_BEFORE_TIP = 3
-ADVERSE_MOVE = 1.5  # market moved this far away from our side since it opened: likely news we don't have  # the edge is vs early lines; near tip the market has caught up
+# Flag (don't skip) picks where the market has moved this far away from our side since the earliest posted lines.
+# Backtest at pick time on 2025-26 (analysis/adverse_open_def.py): those picks still won ~60%, so skipping cost us.
+ADVERSE_MOVE = 1.5
 CONF_NAMES = {
     "1": "America East", "2": "ACC", "3": "Atlantic 10", "4": "Big East", "5": "Big Sky", "6": "Big South",
     "7": "Big Ten", "8": "Big 12", "9": "Big West", "10": "CAA", "11": "C-USA", "12": "Ivy", "13": "MAAC",
@@ -126,8 +128,9 @@ def make_picks(snap: pd.DataFrame, games: pd.DataFrame, now: datetime) -> int:
     s["gap"] = s.pred + s.home_spread           # + means we like home vs this line
     s["side"] = np.sign(s.gap)
     s["value"] = s.home_spread * s.side          # higher = better number for our side
-    # where each game opened (median across books), to spot markets moving away from us
-    opened = lines.groupby("event_id").first_spread.median()
+    # where each game opened: median of the earliest-posted lines (later books may post after news)
+    earliest = lines[lines.first_ts == lines.groupby("event_id").first_ts.transform("min")]
+    opened = earliest.groupby("event_id").first_spread.median()
     picks = ledger.read_picks()
     done = set(picks.event_id) if len(picks) else set()
     pin = s[s.book == "pinnacle"].set_index("event_id").home_spread
@@ -146,8 +149,7 @@ def make_picks(snap: pd.DataFrame, games: pd.DataFrame, now: datetime) -> int:
         # moved toward the other side since open (home spread up = market likes away more)
         moved_against = (grp.home_spread.median() - opened.get(eid, grp.home_spread.median())) * side
         if moved_against >= ADVERSE_MOVE:
-            print(f"skip {b.away_team} @ {b.home_team}: market moved {moved_against:.1f} pts away from our side (likely news)")
-            continue
+            print(f"flag {b.away_team} @ {b.home_team}: market moved {moved_against:.1f} pts away from our side since open")
         home = side > 0
         team_line = b.home_spread if home else -b.home_spread
         new.append({
@@ -160,6 +162,7 @@ def make_picks(snap: pd.DataFrame, games: pd.DataFrame, now: datetime) -> int:
             "model_line": -b.pred if home else b.pred, "gap": round(abs(b.gap), 2),
             "pin_line_at_pick": (pin.get(eid) if home else -pin.get(eid)) if eid in pin.index else np.nan,
             "hours_before_tip": round((b.commence_time - pd.Timestamp(now)).total_seconds() / 3600, 1),
+            "mkt_move_against": round(float(moved_against), 2),
             "pin_close": np.nan, "clv": np.nan, "pick_margin": np.nan, "result": "open", "units": np.nan,
         })
     if new:
