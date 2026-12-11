@@ -35,6 +35,7 @@ MIN_HOURS_BEFORE_TIP = 3
 # Flag (don't skip) picks where the market has moved this far away from our side since the earliest posted lines.
 # Backtest at pick time on 2025-26 (analysis/adverse_open_def.py): those picks still won ~60%, so skipping cost us.
 ADVERSE_MOVE = 1.5
+OPEN_WINDOW_DAYS = 3
 CONF_NAMES = {
     "1": "America East", "2": "ACC", "3": "Atlantic 10", "4": "Big East", "5": "Big Sky", "6": "Big South",
     "7": "Big Ten", "8": "Big 12", "9": "Big West", "10": "CAA", "11": "C-USA", "12": "Ivy", "13": "MAAC",
@@ -129,7 +130,9 @@ def make_picks(snap: pd.DataFrame, games: pd.DataFrame, now: datetime) -> int:
     s["side"] = np.sign(s.gap)
     s["value"] = s.home_spread * s.side          # higher = better number for our side
     # where each game opened: median of the earliest-posted lines (later books may post after news)
-    earliest = lines[lines.first_ts == lines.groupby("event_id").first_ts.transform("min")]
+    # (ignore lines posted weeks ahead, e.g. Caesars' preseason marquee games)
+    recent = lines[lines.first_ts >= lines.commence_time - pd.Timedelta(days=OPEN_WINDOW_DAYS)]
+    earliest = recent[recent.first_ts == recent.groupby("event_id").first_ts.transform("min")]
     opened = earliest.groupby("event_id").first_spread.median()
     picks = ledger.read_picks()
     done = set(picks.event_id) if len(picks) else set()
