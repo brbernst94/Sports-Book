@@ -5,7 +5,7 @@
     python -m cbb.live.run --seed 2026-11-02 2026-12-08   # backfill season-to-date closes (historical API)
 
 Pick rule (v1.1, validated on 2008-21 archive and 2025-26 out of sample):
-bet the spread toward our rating when the best available line is 2+ points off
+bet the spread toward our rating when the best available line is 2.5+ points off
 our number (and no more than 8, which usually means news we don't have).
 One pick per game, logged the first time it qualifies, at the best book.
 """
@@ -28,7 +28,7 @@ from cbb.paths import ROOT
 
 SEASON_START = "2026-11-02"
 ET = ZoneInfo("America/New_York")
-MIN_GAP, MAX_GAP = 2.0, 8.0
+MIN_GAP, MAX_GAP = 2.5, 8.0  # 2-2.5 gaps hit 52.3% on 2025-26 (analysis/gap_buckets.py): below break-even
 PICK_HORIZON_HOURS = 48
 MAX_JUICE = -120  # ignore heavily juiced lines (e.g. -3.5 at -152): the extra half point isn't free
 MIN_HOURS_BEFORE_TIP = 3
