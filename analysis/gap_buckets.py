@@ -31,3 +31,12 @@ for k, s in best.groupby("bucket", observed=True):
 for lo in (2, 2.5):
     s = best[best.sig.abs() >= lo]; a = ats(s.res)
     print(f"gap >= {lo}: n={a['n']} win%={a['win%']} roi%={a['roi%']}")
+
+print("\nbig underdogs (taking 20+ points) vs the rest, gap 2.5+:")
+best["dog_pts"] = best.home_spread * best.side  # points we receive (+) or lay (-)
+for label, m in [("taking 20+", best.dog_pts >= 20), ("taking 10-19.5", best.dog_pts.between(10, 19.5)),
+                 ("everything else", best.dog_pts < 10)]:
+    for lo, hi in [(2.5, 5), (5, 8.01)]:
+        s = best[m & (best.sig.abs() >= lo) & (best.sig.abs() < hi)]
+        a = ats(s.res)
+        print(f"  {label:16s} gap {lo}-{hi:<5} n={a['n']:4d} win%={a['win%']}  clv={s.clv.mean():+.2f}")
