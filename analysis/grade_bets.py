@@ -26,5 +26,5 @@ d = b[b.commence_time.dt.tz_convert("America/New_York").dt.strftime("%Y-%m-%d")=
 pd.set_option("display.width",250)
 print(d[["pick","line","price","stake","bonus_bet","result","pick_margin","clv","dollars"]].to_string())
 print("night $", round(d.dollars.sum(),2), "| by stake:", d.groupby("stake").dollars.sum().round(2).to_dict())
-fd = b[(b.book=="fanduel") & (b.placed_ts >= "2026-12-09 12:00")]
-print("tracked FD total since 12/9:", round(fd.dollars.fillna(0).sum(),2))
+fd = b[b.book.isin(["fanduel", "williamhill_us"]) & (b.placed_ts >= "2026-12-09 12:00")]
+print("tracked total since 12/9 (FanDuel + Caesars):", round(fd.dollars.fillna(0).sum(),2))
