@@ -144,3 +144,11 @@ Skipped picks did not lose, so the feed now bets them and records `mkt_move_agai
 ## Update: no 20+ point underdogs in Nov-Dec (12/13)
 
 After going 0-5 on 20+ point dogs on 12/12-13, checked 2025-26 by month (`analysis/big_dogs_by_month.py`, gap 2.5+): taking 20+ points went 52.8% in Nov-Dec (n=142, break-even) vs 66.7% in Jan-Mar (n=27). Everything else: 55.4% Nov-Dec, 54.9% Jan-Mar. Likely cause: early-season ratings for weak teams rest on few D-I games and get pulled toward average, so the model overrates them against power teams. The feed skips 20+ point dogs in November and December.
+
+## Update: price limit and which books to bet (12/14)
+
+`analysis/juice_cap.py`, 2025-26, gap 2.5-8, first-seen lines 3h+ before tip.
+
+- Price cap barely matters when shopping all books: -115 cap ROI +7.6%, -120 +6.5%, no cap +6.8%. Few first-seen lines are worse than -120.
+- FanDuel only, by price on our side: -110 or better 52.5% (+1.2% ROI, n=813); -111 to -115 53.6% (+0.5%); -116 to -120 56.7% (+4.1%, n=270); -121 to -125 47.1% (-14.5%, n=34, but CLV +2.0, so likely noise). Keep the -120 limit.
+- Bigger finding: FanDuel alone is the weakest single book, at 53.4% and +1.3% ROI (n=1,326). Best of all books is about +6.5%. FanDuel plus one more book: + Caesars +4.8%, + BetMGM +4.1%, + DraftKings +3.7%. Line shopping across two legal books roughly triples ROI.
