@@ -140,3 +140,7 @@ Skipped picks did not lose, so the feed now bets them and records `mkt_move_agai
 ## Update: minimum gap raised to 2.5 (12/11)
 
 2025-26 v1.1 picks by gap (`analysis/gap_buckets.py`): 2-2.5: 52.3% (n=654, below break-even); 2.5-3: 55.1%; 3-4: 55.6%; 4-5: 56.5%; 5-8: 56.6% (CLV +1.48, the best bucket). Gap 2.5+ overall: 55.8%, ROI +6.6% (n=2,030) vs 55.0% / +4.9% at 2+. The feed and the betting card now use 2.5+, and "bet down to" is model + 2.5.
+
+## Update: no 20+ point underdogs in Nov-Dec (12/13)
+
+After going 0-5 on 20+ point dogs on 12/12-13, checked 2025-26 by month (`analysis/big_dogs_by_month.py`, gap 2.5+): taking 20+ points went 52.8% in Nov-Dec (n=142, break-even) vs 66.7% in Jan-Mar (n=27). Everything else: 55.4% Nov-Dec, 54.9% Jan-Mar. Likely cause: early-season ratings for weak teams rest on few D-I games and get pulled toward average, so the model overrates them against power teams. The feed skips 20+ point dogs in November and December.

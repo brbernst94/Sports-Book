@@ -36,6 +36,8 @@ MIN_HOURS_BEFORE_TIP = 3
 # Backtest at pick time on 2025-26 (analysis/adverse_open_def.py): those picks still won ~60%, so skipping cost us.
 ADVERSE_MOVE = 1.5
 OPEN_WINDOW_DAYS = 3
+# Nov-Dec: skip taking 20+ points. Thin early ratings flatter bad teams; 2025-26 Nov-Dec 52.8% (n=142) vs 66.7% Jan-Mar.
+BIG_DOG_POINTS, BIG_DOG_MONTHS = 20.0, (11, 12)
 CONF_NAMES = {
     "1": "America East", "2": "ACC", "3": "Atlantic 10", "4": "Big East", "5": "Big Sky", "6": "Big South",
     "7": "Big Ten", "8": "Big 12", "9": "Big West", "10": "CAA", "11": "C-USA", "12": "Ivy", "13": "MAAC",
@@ -148,6 +150,9 @@ def make_picks(snap: pd.DataFrame, games: pd.DataFrame, now: datetime) -> int:
             continue
         b = g2.iloc[0]
         if not (MIN_GAP <= abs(b.gap) <= MAX_GAP):
+            continue
+        team_pts = b.home_spread * side  # points our side gets (+) or lays (-)
+        if team_pts >= BIG_DOG_POINTS and b.commence_time.tz_convert(ET).month in BIG_DOG_MONTHS:
             continue
         # moved toward the other side since open (home spread up = market likes away more)
         moved_against = (grp.home_spread.median() - opened.get(eid, grp.home_spread.median())) * side
