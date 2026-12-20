@@ -27,6 +27,16 @@ def test_update_lines_keeps_first_and_latest(tmp_ledger):
     assert row.first_spread == -3.0 and row.last_spread == -4.5 and row.n_seen == 3
 
 
+def test_update_lines_follows_home_flip(tmp_ledger):
+    ledger.update_lines(_snap("2026-12-09T15:00:00Z", -2.5).assign(home_price=-105.0, away_price=-115.0))
+    flipped = _snap("2026-12-09T20:00:00Z", 3.5).assign(home_team="B", away_team="A")  # feed now lists B at home
+    ledger.update_lines(flipped)
+    row = ledger.read_lines().iloc[0]
+    assert (row.home_team, row.away_team) == ("B", "A")
+    assert row.first_spread == 2.5 and row.last_spread == 3.5  # both in B-home terms
+    assert (row.first_home_price, row.first_away_price) == (-115.0, -105.0)
+
+
 def test_update_lines_ignores_in_play(tmp_ledger):
     ledger.update_lines(_snap("2026-12-10T01:00:00Z", -20.0))  # after tip: live line
     assert ledger.read_lines().empty

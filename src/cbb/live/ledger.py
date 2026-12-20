@@ -62,6 +62,16 @@ def update_lines(snap: pd.DataFrame) -> int:
                       "first_home_price", "first_away_price"]:
                 both.loc[is_new_row, c] = both.loc[is_new_row, f"{c}_n"]
             newer = has_new & (both.last_ts.isna() | (both.last_ts_n > both.last_ts))
+            # The feed sometimes flips which team is "home" (neutral sites, or a book that posted early).
+            # Re-orient the stored first line to the latest home team so first and last stay comparable.
+            flip = newer & ~is_new_row & (both.home_team != both.home_team_n)
+            if flip.any():
+                both.loc[flip, "first_spread"] = -both.loc[flip, "first_spread"]
+                fh = both.loc[flip, "first_home_price"].copy()
+                both.loc[flip, "first_home_price"] = both.loc[flip, "first_away_price"]
+                both.loc[flip, "first_away_price"] = fh
+                both.loc[flip, "home_team"] = both.loc[flip, "home_team_n"]
+                both.loc[flip, "away_team"] = both.loc[flip, "away_team_n"]
             for c in ["last_ts", "last_spread", "last_home_price", "last_away_price", "commence_time"]:
                 both.loc[newer, c] = both.loc[newer, f"{c}_n"]
             both["n_seen"] = both.n_seen.fillna(0) + has_new.astype(int)
