@@ -20,7 +20,7 @@ import pandas as pd
 
 from cbb.ingest import espn
 from cbb.ingest.match import match_events
-from cbb.ingest.odds_api import OddsAPI, flatten, flatten_snapshot
+from cbb.ingest.odds_api import DEFAULT_BOOKS, OddsAPI, flatten, flatten_snapshot
 from cbb.ingest.odds_lines import spreads_home_side
 from cbb.live import ledger
 from cbb.live.model import fit, pinnacle_closes
@@ -30,6 +30,10 @@ SEASON_START = "2026-11-02"
 ET = ZoneInfo("America/New_York")
 MIN_GAP, MAX_GAP = 2.5, 8.0  # 2-2.5 gaps hit 52.3% on 2025-26 (analysis/gap_buckets.py): below break-even
 PICK_HORIZON_HOURS = 48
+# Books we can bet at: FanDuel, Caesars (williamhill_us) and Fanatics. The live pull swaps lowvig (a
+# near-copy of BetOnline) for Fanatics so it stays at 10 books = 1 credit per pull.
+USER_BOOKS = ["fanduel", "williamhill_us", "fanatics"]
+LIVE_BOOKS = [b for b in DEFAULT_BOOKS if b != "lowvig"] + ["fanatics"]
 MAX_JUICE = -120  # ignore heavily juiced lines (e.g. -3.5 at -152): the extra half point isn't free
 MIN_HOURS_BEFORE_TIP = 3
 # Flag (don't skip) picks where the market has moved this far away from our side since the earliest posted lines.
@@ -51,7 +55,7 @@ REPORT = ROOT / "reports" / "Paper trading.md"
 
 # ---------------------------------------------------------------- lines
 def pull_live(api: OddsAPI, now: datetime) -> pd.DataFrame:
-    events = api.current_odds(markets=("spreads",))
+    events = api.current_odds(markets=("spreads",), bookmakers=LIVE_BOOKS)
     long = flatten(events, now.strftime("%Y-%m-%dT%H:%M:%SZ"))
     if long.empty:
         return pd.DataFrame()

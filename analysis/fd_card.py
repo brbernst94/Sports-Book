@@ -1,6 +1,6 @@
 """Betting card for one ET date: best line across the user's books, 2.5+ off the model.
 
-    python analysis/fd_card.py YYYY-MM-DD [--books fanduel,williamhill_us]
+    python analysis/fd_card.py YYYY-MM-DD [--books fanduel,williamhill_us,fanatics]
 
 Side is set by the model vs the consensus line; the line shown is the best number on that side
 among the user's books with price -120 or better. No 20+ point underdogs in Nov-Dec.
@@ -13,14 +13,15 @@ import pandas as pd
 
 from cbb.live import ledger
 from cbb.live.model import fit, pinnacle_closes
-from cbb.live.run import BIG_DOG_MONTHS, BIG_DOG_POINTS, MAX_JUICE, OPEN_WINDOW_DAYS, SEASON_START
+from cbb.live.run import BIG_DOG_MONTHS, BIG_DOG_POINTS, MAX_JUICE, OPEN_WINDOW_DAYS, SEASON_START, USER_BOOKS
 
 ap = argparse.ArgumentParser()
 ap.add_argument("day")
-ap.add_argument("--books", default="fanduel")
+ap.add_argument("--books", default=",".join(USER_BOOKS))
 ap.add_argument("--min-gap", type=float, default=2.5)
 args = ap.parse_args()
 books = args.books.split(",")
+ABBR = {"fanduel": "FD", "williamhill_us": "CZR", "fanatics": "FAN"}
 
 l = ledger.read_lines(since=SEASON_START)
 games = ledger.read_games()
@@ -53,7 +54,7 @@ for eid, g in t.groupby("event_id"):
     gr = g[g.first_ts >= g.commence_time - pd.Timedelta(days=OPEN_WINDOW_DAYS)]
     gr = gr if len(gr) else g
     earliest = gr[gr.first_ts == gr.first_ts.min()].first_spread.median()
-    each = " ".join(f"{b[:2]}:{ln:+.1f}({p:+.0f})" for b, ln, p in zip(mine.book, mine.line, mine.price))
+    each = " ".join(f"{ABBR.get(b, b[:3])}:{ln:+.1f}({p:+.0f})" for b, ln, p in zip(mine.book, mine.line, mine.price))
     rows.append(dict(pick=x.home_team if side > 0 else x.away_team, opp=x.away_team if side > 0 else x.home_team,
                      home=side > 0, best_book=best.book, line=best.line, price=best.price,
                      model=round(-pred * side, 1), gap=round(gap, 1), down_to=round(-pred * side + args.min_gap, 1),
