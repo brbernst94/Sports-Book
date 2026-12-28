@@ -35,7 +35,7 @@ MIN_HOURS_BEFORE_TIP = 3
 # Flag (don't skip) picks where the market has moved this far away from our side since the earliest posted lines.
 # Backtest at pick time on 2025-26 (analysis/adverse_open_def.py): those picks still won ~60%, so skipping cost us.
 ADVERSE_MOVE = 1.5
-OPEN_WINDOW_DAYS = 3
+OPEN_WINDOW_DAYS = 5  # openers = lines first posted within this many days of tip (Caesars posts marquee games weeks early)
 # Nov-Dec: skip taking 20+ points. Thin early ratings flatter bad teams; 2025-26 Nov-Dec 52.8% (n=142) vs 66.7% Jan-Mar.
 BIG_DOG_POINTS, BIG_DOG_MONTHS = 20.0, (11, 12)
 CONF_NAMES = {

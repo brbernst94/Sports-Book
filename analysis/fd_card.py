@@ -13,7 +13,7 @@ import pandas as pd
 
 from cbb.live import ledger
 from cbb.live.model import fit, pinnacle_closes
-from cbb.live.run import BIG_DOG_MONTHS, BIG_DOG_POINTS, MAX_JUICE, SEASON_START
+from cbb.live.run import BIG_DOG_MONTHS, BIG_DOG_POINTS, MAX_JUICE, OPEN_WINDOW_DAYS, SEASON_START
 
 ap = argparse.ArgumentParser()
 ap.add_argument("day")
@@ -50,7 +50,7 @@ for eid, g in t.groupby("event_id"):
         continue
     if best.line >= BIG_DOG_POINTS and now.month in BIG_DOG_MONTHS:
         continue
-    gr = g[g.first_ts >= g.commence_time - pd.Timedelta(days=3)]
+    gr = g[g.first_ts >= g.commence_time - pd.Timedelta(days=OPEN_WINDOW_DAYS)]
     gr = gr if len(gr) else g
     earliest = gr[gr.first_ts == gr.first_ts.min()].first_spread.median()
     each = " ".join(f"{b[:2]}:{ln:+.1f}({p:+.0f})" for b, ln, p in zip(mine.book, mine.line, mine.price))
