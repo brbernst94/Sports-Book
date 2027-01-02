@@ -171,3 +171,17 @@ def test_refresh_brings_back_passed_picks(site, monkeypatch):
     assert _cards(c.post("/pass", data={"event_id": "fd1"}).text) == []
     r = c.post("/refresh")
     assert _cards(r.text) == ["Afd1"] and "1 passed pick back" in r.text
+
+
+def test_cards_ranked_by_edge(site, tmp_path):
+    from cbb.web import jobs
+    soon = (pd.Timestamp.now(tz="UTC") + pd.Timedelta(hours=3)).isoformat()
+    later = (pd.Timestamp.now(tz="UTC") + pd.Timedelta(hours=4)).isoformat()
+    board = [_game("small", {"fanduel": (6.0, -110)}, tip=soon),   # edge 2.5, tips first
+             _game("large", {"fanduel": (9.0, -110)}, tip=later)]  # edge 5.5
+    jobs.BOARD_PATH.write_text(json.dumps({"generated": soon, "games": board, "n_games": 100, "hca": 3.4}))
+    c = site
+    r = c.post("/signup", data={"code": "founder-code", "username": "brian", "password": "password1", "books": ["fanduel"]})
+    # same local day unless the 3-4h window crosses midnight in Mountain time
+    if pd.Timestamp(soon).tz_convert("America/Denver").date() == pd.Timestamp(later).tz_convert("America/Denver").date():
+        assert _cards(r.text) == ["Alarge", "Asmall"]

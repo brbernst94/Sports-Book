@@ -197,6 +197,8 @@ def picks_page(request: Request, user=Depends(user_or_login), con=Depends(get_co
     books = db.user_books(user)
     taken, passed = db.bet_events(con, user["id"]), db.passed_events(con, user["id"])
     rows = picks_for(board["games"], books, now, skip=taken | passed)
+    # Best edge first within each day (today's games stay above tomorrow's).
+    rows.sort(key=lambda r: (local(r["commence_time"], user["tz"]).date(), -r["gap"]))
     passed_rows = [r for r in picks_for(board["games"], books, now, skip=taken) if r["event_id"] in passed]
     today = local(now, user["tz"])
     groups: dict[str, list] = {}
