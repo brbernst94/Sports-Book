@@ -99,6 +99,12 @@ class OddsAPI:
         path.write_text(json.dumps(data))
         return data
 
+    def scores(self, days_from: int = 3) -> list[dict]:
+        """Live and recent final scores. Costs 2 credits with days_from (1 without)."""
+        self._check_budget(2 if days_from else 1)
+        params = {"dateFormat": "iso", **({"daysFrom": days_from} if days_from else {})}
+        return self._get(f"/sports/{SPORT}/scores", params)
+
     def current_odds(
         self, markets=("spreads", "totals"), bookmakers=DEFAULT_BOOKS
     ) -> list[dict]:

@@ -229,7 +229,7 @@ def last_runs(con, n: int = 10):
 
 
 def last_pull_ts(con) -> str | None:
-    r = con.execute("SELECT ts FROM runs WHERE ok=1 AND pulled=1 ORDER BY id DESC LIMIT 1").fetchone()
+    r = con.execute("SELECT ts FROM runs WHERE pulled=1 ORDER BY id DESC LIMIT 1").fetchone()
     return r["ts"] if r else None
 
 

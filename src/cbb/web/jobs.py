@@ -52,6 +52,49 @@ def _write_board(data: dict) -> None:
     tmp.replace(BOARD_PATH)
 
 
+def _api():
+    from cbb.ingest.odds_api import OddsAPI
+    return OddsAPI(min_credits_left=200)
+
+
+def scores_fallback(api, lines: pd.DataFrame, now: pd.Timestamp) -> tuple[pd.DataFrame, int | None]:
+    """Mark recent games final from the Odds API scores feed (same event ids, so no matching).
+
+    Only calls (2 credits) when a game that tipped 2h-3d ago isn't final yet. Keeps ESPN's neutral-site
+    and conference fields when a game already has them; new games default to not neutral.
+    """
+    games = ledger.read_games()
+    recent = lines[(lines.commence_time < now - pd.Timedelta(hours=2)) &
+                   (lines.commence_time > now - pd.Timedelta(days=3))]
+    done = set(games.event_id[games.completed.astype(bool)]) if len(games) else set()
+    if not set(recent.event_id) - done:
+        return games, None
+    api = api or _api()
+    home_of = recent.sort_values("last_ts").groupby("event_id").home_team.last()
+    rows = []
+    for e in api.scores(days_from=3):
+        if not e.get("completed") or not e.get("scores") or e["id"] in done:
+            continue
+        sc = {x["name"]: pd.to_numeric(x["score"], errors="coerce") for x in e["scores"]}
+        home = home_of.get(e["id"], e["home_team"])
+        away = e["away_team"] if home == e["home_team"] else e["home_team"]
+        rows.append({"event_id": e["id"], "start": pd.Timestamp(e["commence_time"]), "completed": True,
+                     "home_score": sc.get(home), "away_score": sc.get(away)})
+    if not rows:
+        return games, 0
+    new = pd.DataFrame(rows)
+    prev = games.set_index("event_id").reindex(new.event_id) if len(games) else None
+    for c, default in [("espn_id", None), ("swapped", False), ("neutral", False), ("home_conf_id", None),
+                       ("away_conf_id", None), ("conf", "")]:
+        new[c] = prev[c].values if prev is not None and c in prev else default
+        if default is not None:
+            new[c] = new[c].where(pd.notna(new[c]), default)
+    games = pd.concat([games[~games.event_id.isin(new.event_id)] if len(games) else games, new], ignore_index=True)
+    games["start"] = pd.to_datetime(games.start, utc=True)
+    ledger.write_games(games)
+    return games, len(new)
+
+
 def grade_all(con, games: pd.DataFrame, now: pd.Timestamp, user_id: int | None = None) -> int:
     b = db.bets_frame(con, user_id)
     todo = b[(b.result == "open") & (b.commence_time <= now)]
@@ -66,7 +109,7 @@ def grade_all(con, games: pd.DataFrame, now: pd.Timestamp, user_id: int | None =
 def run_once(con, kind: str = "hourly", pull: bool = True, wait: float = 120) -> dict:
     if not LOCK.acquire(timeout=wait):
         return {"ok": False, "message": "another run is in progress"}
-    pulled, credits, notes = False, None, []
+    pulled, credits, notes, api = False, None, [], None
     try:
         now = datetime.now(timezone.utc).replace(microsecond=0)
         ts = pd.Timestamp(now)
@@ -75,8 +118,7 @@ def run_once(con, kind: str = "hourly", pull: bool = True, wait: float = 120) ->
             if kind == "refresh" and last and pd.Timestamp(last) > ts - pd.Timedelta(minutes=MIN_PULL_MINUTES):
                 notes.append(f"lines are under {MIN_PULL_MINUTES} min old, so no new pull")
             else:
-                from cbb.ingest.odds_api import OddsAPI
-                api = OddsAPI(min_credits_left=200)
+                api = _api()
                 snap = pull_live(api, now)
                 pulled, credits = True, api.credits_remaining
                 notes.append(f"pulled {snap.event_id.nunique() if len(snap) else 0} games")
@@ -86,7 +128,15 @@ def run_once(con, kind: str = "hourly", pull: bool = True, wait: float = 120) ->
             games, ratings, board = ledger.read_games(), None, []
             notes.append("no lines yet")
         else:
-            games = update_games([today + timedelta(days=k) for k in (-2, -1, 0, 1, 2)])
+            try:
+                games = update_games([today + timedelta(days=k) for k in (-2, -1, 0, 1, 2)])
+            except Exception as e:  # ESPN down or blocking this host: scores from the Odds API instead
+                games = ledger.read_games()
+                notes.append(f"ESPN unavailable ({str(e)[:90]})")
+                if can_pull():
+                    games, n_sc = scores_fallback(api, lines, ts)
+                    if n_sc is not None:
+                        notes.append(f"{n_sc} finals from the Odds API")
             ratings = fit(pinnacle_closes(lines, games), ts)
             board = build_board(lines, games, ratings, ts, max_days=3, fresh_minutes=FRESH_MINUTES) if ratings else []
             if ratings is None:
@@ -99,6 +149,8 @@ def run_once(con, kind: str = "hourly", pull: bool = True, wait: float = 120) ->
         if n:
             notes.append(f"graded {n} bets")
         msg = "; ".join(notes)
+        if api is not None and api.credits_remaining is not None:
+            credits = api.credits_remaining
         db.log_run(con, kind, True, pulled, credits, msg)
         return {"ok": True, "message": msg, "pulled": pulled}
     except Exception as e:  # keep the site up; the admin page shows the error

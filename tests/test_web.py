@@ -134,3 +134,30 @@ def test_site_edit_and_delete_bet(site):
     assert "Afd1 +6.5" in c.get("/history").text
     c.post(f"/bet/{bid}/delete")
     assert _cards(c.get("/").text) == ["Afd1"]  # back on the card
+
+
+def test_scores_fallback_marks_finals(tmp_path, monkeypatch):
+    from cbb.web import jobs
+    monkeypatch.setattr(ledger, "GAMES", tmp_path / "games.csv")
+    now = pd.Timestamp("2026-12-15T12:00:00Z")
+    tip = now - pd.Timedelta(hours=5)
+    lines = pd.DataFrame({"event_id": ["e1", "e2"], "commence_time": [tip, tip], "home_team": ["H", "X"],
+                          "away_team": ["A", "Y"], "last_ts": [tip, tip]})
+
+    class FakeAPI:
+        calls = 0
+
+        def scores(self, days_from=3):
+            FakeAPI.calls += 1
+            return [{"id": "e1", "commence_time": tip.isoformat(), "completed": True, "home_team": "A",
+                     "away_team": "H", "scores": [{"name": "H", "score": "70"}, {"name": "A", "score": "64"}]},
+                    {"id": "e2", "commence_time": tip.isoformat(), "completed": False, "home_team": "X",
+                     "away_team": "Y", "scores": None}]
+
+    games, n = jobs.scores_fallback(FakeAPI(), lines, now)
+    g = games.set_index("event_id")
+    assert n == 1 and bool(g.loc["e1", "completed"]) and "e2" not in g.index
+    assert (g.loc["e1", "home_score"], g.loc["e1", "away_score"]) == (70, 64)  # oriented to our home team
+    assert not bool(g.loc["e1", "neutral"])
+    jobs.scores_fallback(FakeAPI(), lines.iloc[:1], now)
+    assert FakeAPI.calls == 1  # nothing left to finish: no credits spent

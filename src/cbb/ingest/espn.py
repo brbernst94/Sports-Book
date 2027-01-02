@@ -16,6 +16,11 @@ import requests
 from cbb.paths import PROCESSED_DIR, RAW_DIR
 
 URL = "https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/scoreboard"
+ALT_URL = URL.replace("site.api.espn.com", "site.web.api.espn.com")
+# ESPN's edge refuses the default python-requests agent from some cloud hosts.
+HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
+                         "Chrome/131.0 Safari/537.36", "Accept": "application/json, text/plain, */*",
+           "Accept-Language": "en-US,en;q=0.9", "Referer": "https://www.espn.com/", "Origin": "https://www.espn.com"}
 CACHE = RAW_DIR / "espn" / "scoreboard"
 
 
@@ -23,7 +28,10 @@ def day_games(d: date, use_cache: bool = True) -> list[dict]:
     path = CACHE / f"{d:%Y%m%d}.json"
     if use_cache and path.exists():
         return json.loads(path.read_text())
-    r = requests.get(URL, params={"dates": f"{d:%Y%m%d}", "groups": 50, "limit": 500}, timeout=30)
+    params = {"dates": f"{d:%Y%m%d}", "groups": 50, "limit": 500}
+    r = requests.get(URL, params=params, headers=HEADERS, timeout=30)
+    if r.status_code in (403, 429):
+        r = requests.get(ALT_URL, params=params, headers=HEADERS, timeout=30)
     r.raise_for_status()
     events = r.json().get("events", [])
     # only cache days that are finished
