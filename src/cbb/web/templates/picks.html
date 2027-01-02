@@ -14,9 +14,14 @@
 <div class="empty">No picks at your books right now. New lines post through the day; hit Refresh or check back later.</div>
 {% endif %}
 
-{% for day, rows in groups.items() %}
-<h2>{{ day }} <span class="muted">· {{ rows|length }}</span></h2>
-{% for r in rows %}
+{% if groups|length > 1 %}
+<nav class="days">{% for key, g in groups.items() %}<a href="#day-{{ key }}">{{ g.short }} <b>{{ g.rows|length }}</b></a>{% endfor %}</nav>
+{% endif %}
+
+{% for key, g in groups.items() %}
+<section class="day" id="day-{{ key }}">
+<h2 class="dayhead"><span>{{ g.label }}</span><span class="muted">{{ g.rows|length }} pick{{ 's' if g.rows|length != 1 }} · ${{ '%g' % g.stake }}</span></h2>
+{% for r in g.rows %}
 <article class="card" data-books='{{ r.mine|tojson }}'>
   <div class="top">
     <div>
@@ -45,6 +50,7 @@
   <form method="post" action="/pass" class="pass"><input type="hidden" name="event_id" value="{{ r.event_id }}"><button class="link">Pass</button></form>
 </article>
 {% endfor %}
+</section>
 {% endfor %}
 
 {% if passed %}

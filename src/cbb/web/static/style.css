@@ -88,3 +88,11 @@ legend { color: var(--muted); font-size: .9rem; padding: 0 4px; }
 .tbl .msg { color: var(--muted); max-width: 280px; overflow-wrap: anywhere; }
 code { background: #222733; padding: 1px 5px; border-radius: 5px; }
 code.sel { user-select: all; overflow-wrap: anywhere; }
+
+.days { display: flex; gap: 6px; overflow-x: auto; margin: 12px 0 4px; padding-bottom: 2px; }
+.days a { flex: none; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font-size: .9rem; }
+.days a b { color: var(--accent); margin-left: 4px; }
+.day { scroll-margin-top: 110px; }
+.dayhead { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin: 26px 0 6px;
+  padding: 10px 14px; border-radius: 12px; background: #1b2436; border-left: 4px solid var(--accent); font-size: 1.05rem; }
+.dayhead .muted { font-size: .85rem; font-weight: 500; }

@@ -112,7 +112,9 @@ def local(ts, tz: str) -> pd.Timestamp:
 
 def day_label(ts: pd.Timestamp, today: pd.Timestamp) -> str:
     d = (ts.normalize() - today.normalize()).days
-    return {0: "Today", 1: "Tomorrow"}.get(d, ts.strftime("%A %-m/%-d"))
+    rel = {0: "Today", 1: "Tomorrow"}.get(d)
+    date = ts.strftime("%A %-m/%-d")
+    return f"{rel} · {date}" if rel else date
 
 
 def tip_str(ts: pd.Timestamp) -> str:
@@ -201,17 +203,20 @@ def picks_page(request: Request, user=Depends(user_or_login), con=Depends(get_co
     rows.sort(key=lambda r: (local(r["commence_time"], user["tz"]).date(), -r["gap"]))
     passed_rows = [r for r in picks_for(board["games"], books, now, skip=taken) if r["event_id"] in passed]
     today = local(now, user["tz"])
-    groups: dict[str, list] = {}
+    groups: dict[str, dict] = {}
     for r in rows:
         t = local(r["commence_time"], user["tz"])
         r["tip"], r["stake"] = tip_str(t), r["units"] * user["unit"]
-        groups.setdefault(day_label(t, today), []).append(r)
+        g = groups.setdefault(t.strftime("%Y%m%d"), {"label": day_label(t, today), "short": t.strftime("%a %-m/%-d"),
+                                                     "rows": [], "stake": 0.0})
+        g["rows"].append(r)
+        g["stake"] += r["stake"]
     for r in passed_rows:
         r["tip"] = tip_str(local(r["commence_time"], user["tz"]))
     gen = board.get("generated")
     return render(request, "picks.html", user=user, groups=groups, passed=passed_rows, books=books,
                   updated=tip_str(local(gen, user["tz"])) if gen else None,
-                  n_total=sum(len(v) for v in groups.values()))
+                  n_total=sum(len(v["rows"]) for v in groups.values()))
 
 
 def _board_game(event_id: str) -> dict | None:
