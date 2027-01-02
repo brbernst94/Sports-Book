@@ -10,9 +10,9 @@ from pathlib import Path
 
 import pandas as pd
 
-from cbb.paths import ROOT
+from cbb.paths import HOME
 
-LEDGER = ROOT / "ledger"
+LEDGER = HOME / "ledger"
 LINES_DIR = LEDGER / "lines"
 GAMES = LEDGER / "games.csv"
 PICKS = LEDGER / "picks.csv"
@@ -94,6 +94,7 @@ def read_games() -> pd.DataFrame:
 
 
 def write_games(df: pd.DataFrame) -> None:
+    GAMES.parent.mkdir(parents=True, exist_ok=True)
     df.sort_values("start").to_csv(GAMES, index=False)
 
 
@@ -103,3 +104,35 @@ def read_picks() -> pd.DataFrame:
 
 def write_picks(df: pd.DataFrame) -> None:
     df.sort_values("created_ts").to_csv(PICKS, index=False)
+
+
+def merge_line_rows(a: pd.DataFrame, b: pd.DataFrame) -> pd.DataFrame:
+    """Combine two sets of (event, book) rows: earliest first line, latest last line, sightings summed."""
+    both = pd.concat([a, b], ignore_index=True)
+    out = []
+    for _, g in both.groupby(["event_id", "book"], sort=False):
+        if len(g) == 1:
+            out.append(g.iloc[0])
+            continue
+        last = g.loc[g.last_ts.idxmax()].copy()
+        first = g.loc[g.first_ts.idxmin()]
+        fs, fh, fa = first.first_spread, first.first_home_price, first.first_away_price
+        if first.home_team != last.home_team:
+            fs, fh, fa = -fs, fa, fh
+        last["first_ts"], last["first_spread"] = first.first_ts, fs
+        last["first_home_price"], last["first_away_price"] = fh, fa
+        last["n_seen"] = g.n_seen.fillna(0).sum()
+        out.append(last)
+    return pd.DataFrame(out)[LINE_COLS]
+
+
+def import_lines_file(day: str, df: pd.DataFrame) -> int:
+    """Merge an exported day of lines into this ledger (used to move history onto the website)."""
+    for c in TS_COLS:
+        df[c] = pd.to_datetime(df[c], utc=True, format="ISO8601")
+    path = LINES_DIR / f"{day}.csv"
+    old = _read(path, TS_COLS)
+    merged = df[LINE_COLS] if old.empty else merge_line_rows(old, df[LINE_COLS])
+    LINES_DIR.mkdir(parents=True, exist_ok=True)
+    merged.sort_values(["commence_time", "event_id", "book"]).to_csv(path, index=False)
+    return len(merged)

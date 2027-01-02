@@ -2,6 +2,17 @@ pandas
 openpyxl
 pyarrow
 requests
+scipy
+scikit-learn
+tabulate
 
 [dev]
 pytest
+httpx
+
+[web]
+fastapi
+uvicorn
+jinja2
+python-multipart
+itsdangerous

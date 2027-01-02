@@ -24,7 +24,7 @@ from cbb.ingest.odds_api import DEFAULT_BOOKS, OddsAPI, flatten, flatten_snapsho
 from cbb.ingest.odds_lines import spreads_home_side
 from cbb.live import ledger
 from cbb.live.model import fit, pinnacle_closes
-from cbb.paths import ROOT
+from cbb.paths import HOME
 
 SEASON_START = "2026-11-02"
 ET = ZoneInfo("America/New_York")
@@ -50,7 +50,7 @@ CONF_NAMES = {
     "29": "WCC", "30": "WAC/UAC", "44": "Mountain West", "45": "Horizon", "46": "ASUN", "49": "Summit",
     "62": "American",
 }
-REPORT = ROOT / "reports" / "Paper trading.md"
+REPORT = HOME / "reports" / "Paper trading.md"
 
 
 # ---------------------------------------------------------------- lines
@@ -248,6 +248,7 @@ def write_report(now: datetime) -> None:
             lines.append("\n## Last 30 graded\n")
             lines.append(done[["et_date", "pick", "line", "book", "pin_close", "clv", "pick_margin", "result"]]
                          .to_markdown(index=False) + "\n")
+    REPORT.parent.mkdir(parents=True, exist_ok=True)
     REPORT.write_text("\n".join(lines))
 
 

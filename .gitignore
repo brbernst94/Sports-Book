@@ -6,3 +6,8 @@ __pycache__/
 # Live picks and odds data: keep out of git until the repo is private
 ledger/
 reports/Paper trading.md
+
+# Website runtime files (local runs)
+app.db*
+secret.key
+board.json

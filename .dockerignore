@@ -1,0 +1,13 @@
+.git
+.venv
+data
+ledger
+reports
+research_notes
+analysis
+tests
+**/__pycache__
+*.pyc
+app.db*
+secret.key
+board.json

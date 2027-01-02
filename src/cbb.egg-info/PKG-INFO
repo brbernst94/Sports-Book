@@ -7,5 +7,15 @@ Requires-Dist: pandas
 Requires-Dist: openpyxl
 Requires-Dist: pyarrow
 Requires-Dist: requests
+Requires-Dist: scipy
+Requires-Dist: scikit-learn
+Requires-Dist: tabulate
+Provides-Extra: web
+Requires-Dist: fastapi; extra == "web"
+Requires-Dist: uvicorn; extra == "web"
+Requires-Dist: jinja2; extra == "web"
+Requires-Dist: python-multipart; extra == "web"
+Requires-Dist: itsdangerous; extra == "web"
 Provides-Extra: dev
 Requires-Dist: pytest; extra == "dev"
+Requires-Dist: httpx; extra == "dev"
