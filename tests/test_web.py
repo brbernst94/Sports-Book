@@ -161,3 +161,13 @@ def test_scores_fallback_marks_finals(tmp_path, monkeypatch):
     assert not bool(g.loc["e1", "neutral"])
     jobs.scores_fallback(FakeAPI(), lines.iloc[:1], now)
     assert FakeAPI.calls == 1  # nothing left to finish: no credits spent
+
+
+def test_refresh_brings_back_passed_picks(site, monkeypatch):
+    from cbb.web import jobs
+    monkeypatch.setattr(jobs, "run_once", lambda con, kind, **kw: {"ok": True, "message": "", "pulled": False})
+    c = site
+    c.post("/signup", data={"code": "founder-code", "username": "brian", "password": "password1", "books": ["fanduel"]})
+    assert _cards(c.post("/pass", data={"event_id": "fd1"}).text) == []
+    r = c.post("/refresh")
+    assert _cards(r.text) == ["Afd1"] and "1 passed pick back" in r.text

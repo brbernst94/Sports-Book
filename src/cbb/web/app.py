@@ -250,17 +250,24 @@ def unpass_pick(request: Request, event_id: str = Form(...), user=Depends(user_o
 
 @app.post("/refresh")
 def refresh(request: Request, user=Depends(user_or_login), con=Depends(get_con)):
-    before = {g["event_id"] for g in picks_for(jobs.read_board()["games"], db.user_books(user))}
+    """Re-run, and bring back passed picks that haven't tipped: refreshing means there's capital to bet again."""
+    books = db.user_books(user)
+    before = {g["event_id"] for g in picks_for(jobs.read_board()["games"], books)}
+    passed = db.passed_events(con, user["id"])
     res = jobs.run_once(con, "refresh")
     if not res["ok"]:
         flash(request, f"Refresh failed: {res['message']}", "err")
         return RedirectResponse("/", 303)
-    skip = db.bet_events(con, user["id"]) | db.passed_events(con, user["id"])
-    after = {g["event_id"] for g in picks_for(jobs.read_board()["games"], db.user_books(user),
-                                              pd.Timestamp.now(tz="UTC"), skip=skip)}
-    new = len(after - before)
+    with db.tx(con):
+        con.execute("DELETE FROM passes WHERE user_id=?", (user["id"],))
+    after = {g["event_id"] for g in picks_for(jobs.read_board()["games"], books, pd.Timestamp.now(tz="UTC"),
+                                              skip=db.bet_events(con, user["id"]))}
+    new, back = len(after - before), len(after & passed)
+    parts = [f"{new} new pick{'s' if new != 1 else ''}" if new else "No new picks"]
+    if back:
+        parts.append(f"{back} passed pick{'s' if back != 1 else ''} back on your card")
     note = "" if res.get("pulled") else " (lines were already fresh)"
-    flash(request, (f"{new} new pick{'s' if new != 1 else ''}." if new else "No new picks.") + note)
+    flash(request, ", ".join(parts) + "." + note)
     return RedirectResponse("/", 303)
 
 
