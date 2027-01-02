@@ -11,3 +11,4 @@ reports/Paper trading.md
 app.db*
 secret.key
 board.json
+build/

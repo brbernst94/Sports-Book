@@ -11,3 +11,4 @@ tests
 app.db*
 secret.key
 board.json
+build
